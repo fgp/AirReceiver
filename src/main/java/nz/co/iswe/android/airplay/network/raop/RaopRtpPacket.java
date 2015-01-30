@@ -15,14 +15,21 @@
  * along with AirReceiver.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package org.phlo.AirReceiver;
+package nz.co.iswe.android.airplay.network.raop;
+
+import java.util.logging.Logger;
+
+import nz.co.iswe.android.airplay.network.rtp.RtpPacket;
 
 import org.jboss.netty.buffer.ChannelBuffer;
+import org.phlo.AirReceiver.ProtocolException;
 
 /**
  * Base class for the various RTP packet types of RAOP/AirTunes
  */
 public abstract class RaopRtpPacket extends RtpPacket {
+	private static final Logger LOG = Logger.getLogger(RaopRtpPacket.class.getName());
+
 	/**
 	 * Reads an 32-bit unsigned integer from a channel buffer
 	 * @param buffer the channel buffer
@@ -85,29 +92,29 @@ public abstract class RaopRtpPacket extends RtpPacket {
 	 * point number with 32 fractional bits.
 	 */
 	public static final class NtpTime {
-		public static final int Length = 8;
+		public static final int LENGTH = 8;
 
-		private final ChannelBuffer m_buffer;
+		private final ChannelBuffer buffer;
 
 		protected NtpTime(final ChannelBuffer buffer) {
-			assert buffer.capacity() == Length;
-			m_buffer = buffer;
+			assert buffer.capacity() == LENGTH;
+			this.buffer = buffer;
 		}
 
 		public long getSeconds() {
-			return getBeUInt(m_buffer, 0);
+			return getBeUInt(buffer, 0);
 		}
 
 		public void setSeconds(final long seconds) {
-			setBeUInt(m_buffer, 0, seconds);
+			setBeUInt(buffer, 0, seconds);
 		}
 
 		public long getFraction() {
-			return getBeUInt(m_buffer, 4);
+			return getBeUInt(buffer, 4);
 		}
 
 		public void setFraction(final long fraction) {
-			setBeUInt(m_buffer, 4, fraction);
+			setBeUInt(buffer, 4, fraction);
 		}
 
 		public double getDouble() {
@@ -124,10 +131,10 @@ public abstract class RaopRtpPacket extends RtpPacket {
 	 * Base class for {@link TimingRequest} and {@link TimingResponse}
 	 */
 	public static class Timing extends RaopRtpPacket {
-		public static final int Length = RaopRtpPacket.Length + 4 + 8 + 8 + 8;
+		public static final int LENGTH = RaopRtpPacket.LENGTH + 4 + 8 + 8 + 8;
 
 		protected Timing() {
-			super(Length);
+			super(LENGTH);
 			setMarker(true);
 			setSequence(7);
 		}
@@ -142,7 +149,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * @return
 		 */
 		public NtpTime getReferenceTime() {
-			return new NtpTime(getBuffer().slice(RaopRtpPacket.Length + 4, 8));
+			return new NtpTime(getBuffer().slice(RaopRtpPacket.LENGTH + 4, 8));
 		}
 
 		/**
@@ -151,7 +158,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * @return
 		 */
 		public NtpTime getReceivedTime() {
-			return new NtpTime(getBuffer().slice(RaopRtpPacket.Length + 12, 8));
+			return new NtpTime(getBuffer().slice(RaopRtpPacket.LENGTH + 12, 8));
 		}
 
 		/**
@@ -160,7 +167,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * @return
 		 */
 		public NtpTime getSendTime() {
-			return new NtpTime(getBuffer().slice(RaopRtpPacket.Length + 20, 8));
+			return new NtpTime(getBuffer().slice(RaopRtpPacket.LENGTH + 20, 8));
 		}
 
 		@Override
@@ -186,14 +193,14 @@ public abstract class RaopRtpPacket extends RtpPacket {
 	 * at least iOS ignores the packet.
 	 */
 	public static final class TimingRequest extends Timing {
-		public static final byte PayloadType = 0x52;
+		public static final byte PAYLOAD_TYPE = 0x52;
 
 		public TimingRequest() {
-			setPayloadType(PayloadType);
+			setPayloadType(PAYLOAD_TYPE);
 		}
 
 		protected TimingRequest(final ChannelBuffer buffer) throws ProtocolException {
-			super(buffer, Length);
+			super(buffer, LENGTH);
 		}
 	}
 
@@ -207,14 +214,14 @@ public abstract class RaopRtpPacket extends RtpPacket {
 	 * sequence, which is always 7.
 	 */
 	public static final class TimingResponse extends Timing {
-		public static final byte PayloadType = 0x53;
+		public static final byte PAYLOAD_TYPE = 0x53;
 
 		public TimingResponse() {
-			setPayloadType(PayloadType);
+			setPayloadType(PAYLOAD_TYPE);
 		}
 
 		protected TimingResponse(final ChannelBuffer buffer) throws ProtocolException {
-			super(buffer, Length);
+			super(buffer, LENGTH);
 		}
 	}
 
@@ -229,16 +236,16 @@ public abstract class RaopRtpPacket extends RtpPacket {
 	 *
 	 */
 	public static final class Sync extends RaopRtpPacket {
-		public static final byte PayloadType = 0x54;
-		public static final int Length = RaopRtpPacket.Length + 4 + 8 + 4;
+		public static final byte PAYLOAD_TYPE = 0x54;
+		public static final int LENGTH = RaopRtpPacket.LENGTH + 4 + 8 + 4;
 
 		public Sync() {
-			super(Length);
-			setPayloadType(PayloadType);
+			super(LENGTH);
+			setPayloadType(PAYLOAD_TYPE);
 		}
 
 		protected Sync(final ChannelBuffer buffer) throws ProtocolException {
-			super(buffer, Length);
+			super(buffer, LENGTH);
 		}
 
 		/**
@@ -248,7 +255,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * @return the source's RTP time corresponding to {@link #getTime()} minus the latency
 		 */
 		public long getTimeStampMinusLatency() {
-			return getBeUInt(getBuffer(), RaopRtpPacket.Length);
+			return getBeUInt(getBuffer(), RaopRtpPacket.LENGTH);
 		}
 
 		/**
@@ -258,7 +265,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * @return the source's RTP time corresponding to {@link #getTime()} minus the latency
 		 */
 		public void setTimeStampMinusLatency(final long value) {
-			setBeUInt(getBuffer(), RaopRtpPacket.Length, value);
+			setBeUInt(getBuffer(), RaopRtpPacket.LENGTH, value);
 		}
 
 		/**
@@ -266,7 +273,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * @return the source's NTP time corresponding to the RTP time returned by {@link #getTimeStamp()}
 		 */
 		public NtpTime getTime() {
-			return new NtpTime(getBuffer().slice(RaopRtpPacket.Length + 4, 8));
+			return new NtpTime(getBuffer().slice(RaopRtpPacket.LENGTH + 4, 8));
 		}
 
 		/**
@@ -276,7 +283,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * @return the source's RTP time corresponding to {@link #getTime()}
 		 */
 		public long getTimeStamp() {
-			return getBeUInt(getBuffer(), RaopRtpPacket.Length + 4 + 8);
+			return getBeUInt(getBuffer(), RaopRtpPacket.LENGTH + 4 + 8);
 		}
 
 		/**
@@ -286,7 +293,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * @param value the source's RTP time corresponding to {@link #getTime()}
 		 */
 		public void setTimeStamp(final long value) {
-			setBeUInt(getBuffer(), RaopRtpPacket.Length + 4 + 8, value);
+			setBeUInt(getBuffer(), RaopRtpPacket.LENGTH + 4 + 8, value);
 		}
 
 		@Override
@@ -316,18 +323,18 @@ public abstract class RaopRtpPacket extends RtpPacket {
 	 * 
 	 */
 	public static final class RetransmitRequest extends RaopRtpPacket {
-		public static final byte PayloadType = 0x55;
-		public static final int Length = RaopRtpPacket.Length + 4;
+		public static final byte PAYLOAD_TYPE = 0x55;
+		public static final int LENGTH = RaopRtpPacket.LENGTH + 4;
 
 		public RetransmitRequest() {
-			super(Length);
-			setPayloadType(PayloadType);
+			super(LENGTH);
+			setPayloadType(PAYLOAD_TYPE);
 			setMarker(true);
 			setSequence(1);
 		}
 
 		protected RetransmitRequest(final ChannelBuffer buffer) throws ProtocolException {
-			super(buffer, Length);
+			super(buffer, LENGTH);
 		}
 
 		/**
@@ -335,7 +342,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * @return sequence number
 		 */
 		public int getSequenceFirst() {
-			return getBeUInt16(getBuffer(), RaopRtpPacket.Length);
+			return getBeUInt16(getBuffer(), RaopRtpPacket.LENGTH);
 		}
 
 		/**
@@ -343,7 +350,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * @param value sequence number
 		 */
 		public void setSequenceFirst(final int value) {
-			setBeUInt16(getBuffer(), RaopRtpPacket.Length, value);
+			setBeUInt16(getBuffer(), RaopRtpPacket.LENGTH, value);
 		}
 
 		/**
@@ -351,7 +358,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * @return number of missing packets
 		 */
 		public int getSequenceCount() {
-			return getBeUInt16(getBuffer(), RaopRtpPacket.Length + 2);
+			return getBeUInt16(getBuffer(), RaopRtpPacket.LENGTH + 2);
 		}
 
 		/**
@@ -359,7 +366,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * @param value number of missing packets
 		 */
 		public void setSequenceCount(final int value) {
-			setBeUInt16(getBuffer(), RaopRtpPacket.Length + 2, value);
+			setBeUInt16(getBuffer(), RaopRtpPacket.LENGTH + 2, value);
 		}
 
 		@Override
@@ -393,7 +400,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		abstract public long getTimeStamp();
 		
 		/**
-		 * Gets the packet's RTP time stamp (frame time)
+		 * Sets the packet's RTP time stamp (frame time)
 		 * @param timeStamp RTP timestamp in frames
 		 */
 		abstract public void setTimeStamp(long timeStamp);
@@ -421,43 +428,43 @@ public abstract class RaopRtpPacket extends RtpPacket {
 	 * Sent by the source (iTunes/iOS) on the audio channel.
 	 */
 	public static final class AudioTransmit extends Audio {
-		public static final byte PayloadType = 0x60;
-		public static final int Length = RaopRtpPacket.Length + 4 + 4;
+		public static final byte PAYLOAD_TYPE = 0x60;
+		public static final int LENGTH = RaopRtpPacket.LENGTH + 4 + 4;
 
 		public AudioTransmit(final int payloadLength) {
-			super(Length + payloadLength);
+			super(LENGTH + payloadLength);
 			assert payloadLength >= 0;
 
-			setPayloadType(PayloadType);
+			setPayloadType(PAYLOAD_TYPE);
 		}
 
 		protected AudioTransmit(final ChannelBuffer buffer) throws ProtocolException {
-			super(buffer, Length);
+			super(buffer, LENGTH);
 		}
 
 		@Override
 		public long getTimeStamp() {
-			return getBeUInt(getBuffer(), RaopRtpPacket.Length);
+			return getBeUInt(getBuffer(), RaopRtpPacket.LENGTH);
 		}
 
 		@Override
 		public void setTimeStamp(final long timeStamp) {
-			setBeUInt(getBuffer(), RaopRtpPacket.Length, timeStamp);
+			setBeUInt(getBuffer(), RaopRtpPacket.LENGTH, timeStamp);
 		}
 
 		@Override
 		public long getSSrc() {
-			return getBeUInt(getBuffer(), RaopRtpPacket.Length + 4);
+			return getBeUInt(getBuffer(), RaopRtpPacket.LENGTH + 4);
 		}
 
 		@Override
 		public void setSSrc(final long sSrc) {
-			setBeUInt(getBuffer(), RaopRtpPacket.Length + 4, sSrc);
+			setBeUInt(getBuffer(), RaopRtpPacket.LENGTH + 4, sSrc);
 		}
 
 		@Override
 		public ChannelBuffer getPayload() {
-			return getBuffer().slice(Length, getLength() - Length);
+			return getBuffer().slice(LENGTH, getLength() - LENGTH);
 		}
 
 		@Override
@@ -480,32 +487,32 @@ public abstract class RaopRtpPacket extends RtpPacket {
 	 * to {@link RetransmitRequest}.
 	 */
 	public static final class AudioRetransmit extends Audio {
-		public static final byte PayloadType = 0x56;
-		public static final int Length = RaopRtpPacket.Length + 4 + 4 + 4;
+		public static final byte PAYLOAD_TYPE = 0x56;
+		public static final int LENGTH = RaopRtpPacket.LENGTH + 4 + 4 + 4;
 
 		public AudioRetransmit(final int payloadLength) {
-			super(Length + payloadLength);
+			super(LENGTH + payloadLength);
 			assert payloadLength >= 0;
 
-			setPayloadType(PayloadType);
+			setPayloadType(PAYLOAD_TYPE);
 		}
 
 		protected AudioRetransmit(final ChannelBuffer buffer) throws ProtocolException {
-			super(buffer, Length);
+			super(buffer, LENGTH);
 		}
 
 		/**
 		 * First two bytes after RTP header
 		 */
 		public int getUnknown2Bytes() {
-			return getBeUInt16(getBuffer(), RaopRtpPacket.Length);
+			return getBeUInt16(getBuffer(), RaopRtpPacket.LENGTH);
 		}
 
 		/**
 		 * First two bytes after RTP header
 		 */
 		public void setUnknown2Bytes(final int b) {
-			setBeUInt16(getBuffer(), RaopRtpPacket.Length, b);
+			setBeUInt16(getBuffer(), RaopRtpPacket.LENGTH, b);
 		}
 
 		/**
@@ -514,7 +521,7 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * retransmitted).
 		 */
 		public int getOriginalSequence() {
-			return getBeUInt16(getBuffer(), RaopRtpPacket.Length + 2);
+			return getBeUInt16(getBuffer(), RaopRtpPacket.LENGTH + 2);
 		}
 
 		/**
@@ -523,32 +530,32 @@ public abstract class RaopRtpPacket extends RtpPacket {
 		 * retransmitted).
 		 */
 		public void setOriginalSequence(final int seq) {
-			setBeUInt16(getBuffer(), RaopRtpPacket.Length + 2, seq);
+			setBeUInt16(getBuffer(), RaopRtpPacket.LENGTH + 2, seq);
 		}
 
 		@Override
 		public long getTimeStamp() {
-			return getBeUInt(getBuffer(), RaopRtpPacket.Length + 4);
+			return getBeUInt(getBuffer(), RaopRtpPacket.LENGTH + 4);
 		}
 
 		@Override
 		public void setTimeStamp(final long timeStamp) {
-			setBeUInt(getBuffer(), RaopRtpPacket.Length + 4, timeStamp);
+			setBeUInt(getBuffer(), RaopRtpPacket.LENGTH + 4, timeStamp);
 		}
 
 		@Override
 		public long getSSrc() {
-			return getBeUInt(getBuffer(), RaopRtpPacket.Length + 4 + 4);
+			return getBeUInt(getBuffer(), RaopRtpPacket.LENGTH + 4 + 4);
 		}
 
 		@Override
 		public void setSSrc(final long sSrc) {
-			setBeUInt(getBuffer(), RaopRtpPacket.Length + 4 + 4, sSrc);
+			setBeUInt(getBuffer(), RaopRtpPacket.LENGTH + 4 + 4, sSrc);
 		}
 
 		@Override
 		public ChannelBuffer getPayload() {
-			return getBuffer().slice(Length, getLength() - Length);
+			return getBuffer().slice(LENGTH, getLength() - LENGTH);
 		}
 
 		@Override
@@ -578,15 +585,18 @@ public abstract class RaopRtpPacket extends RtpPacket {
 	public static RaopRtpPacket decode(final ChannelBuffer buffer)
 		throws ProtocolException
 	{
-		final RtpPacket rtpPacket = new RtpPacket(buffer, Length);
+		final RtpPacket rtpPacket = new RtpPacket(buffer, LENGTH);
 
+		//add log here and compare between the java and android implementations
+		LOG.finest("decode packet. RtpPacket: " + rtpPacket);
+		
 		switch (rtpPacket.getPayloadType()) {
-			case TimingRequest.PayloadType: return new TimingRequest(buffer);
-			case TimingResponse.PayloadType: return new TimingResponse(buffer);
-			case Sync.PayloadType: return new Sync(buffer);
-			case RetransmitRequest.PayloadType: return new RetransmitRequest(buffer);
-			case AudioRetransmit.PayloadType: return new AudioRetransmit(buffer);
-			case AudioTransmit.PayloadType: return new AudioTransmit(buffer);
+			case TimingRequest.PAYLOAD_TYPE: return new TimingRequest(buffer);
+			case TimingResponse.PAYLOAD_TYPE: return new TimingResponse(buffer);
+			case Sync.PAYLOAD_TYPE: return new Sync(buffer);
+			case RetransmitRequest.PAYLOAD_TYPE: return new RetransmitRequest(buffer);
+			case AudioRetransmit.PAYLOAD_TYPE: return new AudioRetransmit(buffer);
+			case AudioTransmit.PAYLOAD_TYPE: return new AudioTransmit(buffer);
 			default: throw new ProtocolException("Invalid PayloadType " + rtpPacket.getPayloadType());
 		}
 	}
